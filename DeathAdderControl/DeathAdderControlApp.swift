@@ -24,10 +24,12 @@ struct DeathAdderControlApp: App {
                 .environment(model)
                 .task { model.start() }
         }
+        .defaultSize(width: 640, height: 630)
         .windowResizability(.contentSize)
         .commands {
             CommandGroup(replacing: .help) {
-                Link("GitHub Project Page (Stars Welcome)", destination: Project.repository)
+                Link("GitHub", destination: Project.repository)
+                Link("Upstream Project", destination: Project.upstream)
             }
         }
     }

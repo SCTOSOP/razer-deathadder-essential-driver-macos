@@ -30,10 +30,8 @@ struct ContentView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             MessageBar()
-            Divider()
-            ProjectFooter()
         }
-        .frame(width: 540, height: 760)
+        .frame(minWidth: 570, minHeight: 560)
     }
 }
 
@@ -79,7 +77,7 @@ private struct HeaderView: View {
         case .failed: String(localized: "Connection Failed")
         case .connected:
             if let info = model.info {
-                String(localized: "Firmware \(info.firmware) · \(info.serial) · \(info.modeName) mode")
+                String(localized: "Connected") + " · " + String(localized: "Firmware \(info.firmware)")
             } else {
                 String(localized: "Connected")
             }
@@ -91,79 +89,59 @@ private struct HeaderView: View {
 
 private struct SettingsForm: View {
     @Environment(MouseModel.self) private var model
-    @State private var dpiDraft: Double = 1600
+    @State private var page: Page = .performance
     @State private var editing: UInt8?
     @State private var confirmRestore = false
     @State private var rawCommand = ""
     @State private var rawOutput = ""
 
-    var body: some View {
-        Form {
-            if let info = model.info, info.mode != DeviceMode.normal.rawValue {
-                Section {
-                    HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Device is in \(info.modeName) mode").font(.headline)
-                            Text("In this mode the firmware ignores the on-board button mapping (usually Synapse on Windows switched it). Mappings take effect after switching back to Normal mode.")
-                                .font(.callout).foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Button("Switch to Normal") { Task { await model.switchToNormalMode() } }
-                    }
-                }
-            }
-
-            dpiSection
-            pollingSection
-            buttonSection
-            advancedSection
-        }
-        .formStyle(.grouped)
-        .disabled(model.busy)
-        .onAppear { dpiDraft = Double(model.dpi) }
-        .onChange(of: model.dpi) { _, new in dpiDraft = Double(new) }
+    private enum Page {
+        case performance, buttons, diagnostics
     }
 
-    private var dpiSection: some View {
-        Section("Sensitivity") {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Text("DPI")
-                    Spacer()
-                    Text("\(Int(dpiDraft))")
-                        .font(.system(.title3, design: .rounded).weight(.semibold))
-                        .monospacedDigit()
-                }
-                Slider(
-                    value: $dpiDraft,
-                    in: Double(DeathAdder.dpiRange.lowerBound)...Double(DeathAdder.dpiRange.upperBound),
-                    step: Double(DeathAdder.dpiStep)
-                ) {
-                    EmptyView()
-                } minimumValueLabel: {
-                    Text("200").font(.caption).foregroundStyle(.secondary)
-                } maximumValueLabel: {
-                    Text("6400").font(.caption).foregroundStyle(.secondary)
-                } onEditingChanged: { isEditing in
-                    if !isEditing, Int(dpiDraft) != model.dpi {
-                        Task { await model.applyDPI(Int(dpiDraft)) }
-                    }
-                }
+    var body: some View {
+        VStack(spacing: 0) {
+            Picker("Settings", selection: $page) {
+                Text("Performance").tag(Page.performance)
+                Text("Button Mapping").tag(Page.buttons)
+                Text("Diagnostics").tag(Page.diagnostics)
             }
-            if let stages = model.stages, !stages.values.isEmpty {
-                LabeledContent("DPI Stages") {
-                    HStack(spacing: 6) {
-                        ForEach(Array(stages.values.enumerated()), id: \.offset) { index, value in
-                            let selected = stages.active == index + 1 && value == model.dpi
-                            Button("\(value)") { Task { await model.selectStage(index + 1) } }
-                                .buttonStyle(.bordered)
-                                .tint(selected ? .green : nil)
-                                .fontWeight(selected ? .semibold : .regular)
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .padding(.horizontal, 24)
+            .padding(.top, 16)
+            .padding(.bottom, 4)
+
+            Form {
+                switch page {
+                case .performance:
+                    Section { SensitivityPanel() }
+                    pollingSection
+                case .buttons:
+                    if let info = model.info, info.mode != DeviceMode.normal.rawValue {
+                        Section {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Label("Device is in \(info.modeName) mode", systemImage: "exclamationmark.triangle")
+                                    .font(.headline)
+                                Text("In this mode the firmware ignores the on-board button mapping (usually Synapse on Windows switched it). Mappings take effect after switching back to Normal mode.")
+                                    .font(.callout).foregroundStyle(.secondary)
+                                Button("Switch to Normal") { Task { await model.switchToNormalMode() } }
+                            }
                         }
                     }
+                    buttonSection
+                case .diagnostics:
+                    if let info = model.info {
+                        LabeledContent("Device Details") {
+                            Text("Firmware \(info.firmware) · \(info.serial) · \(info.modeName) mode")
+                                .textSelection(.enabled)
+                        }
+                    }
+                    advancedSection
                 }
             }
+            .formStyle(.grouped)
+            .disabled(model.busy)
         }
     }
 
@@ -250,6 +228,116 @@ private struct SettingsForm: View {
     private func sendRaw() {
         let line = rawCommand
         Task { rawOutput = await model.sendRaw(line) }
+    }
+}
+
+private struct SensitivityPanel: View {
+    @Environment(MouseModel.self) private var model
+    @State private var draft = ""
+
+    private let range = DeathAdder.dpiRange
+    private let step = DeathAdder.dpiStep
+    private let signal = Color(red: 0.69, green: 0.88, blue: 0.48)
+
+    private var target: Int? {
+        guard let value = Int(draft), range.contains(value), value.isMultiple(of: step) else { return nil }
+        return value
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            readout
+            if let stages = model.stages, !stages.values.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("DPI Stages").font(.headline)
+                    HStack(spacing: 8) {
+                        ForEach(Array(stages.values.enumerated()), id: \.offset) { index, value in
+                            let selected = stages.active == index + 1 && value == model.dpi
+                            Button {
+                                Task {
+                                    await model.selectStage(index + 1)
+                                    syncDraft()
+                                }
+                            } label: {
+                                Text(value, format: .number.grouping(.never))
+                                    .monospacedDigit()
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.large)
+                            .fontWeight(selected ? .bold : .regular)
+                            .accessibilityAddTraits(selected ? .isSelected : [])
+                        }
+                    }
+                }
+            }
+            Divider()
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Custom DPI").font(.headline)
+                HStack(spacing: 12) {
+                    TextField("Custom DPI", text: $draft)
+                        .labelsHidden()
+                        .textFieldStyle(.roundedBorder)
+                        .monospacedDigit()
+                        .frame(width: 80)
+                        .onSubmit(apply)
+                    Slider(value: Binding(
+                        get: { Double(target ?? model.dpi ?? range.lowerBound) },
+                        set: { draft = String(Int($0)) }
+                    ), in: Double(range.lowerBound)...Double(range.upperBound), step: Double(step)) {
+                        Text("Custom DPI")
+                    }
+                    .labelsHidden()
+                    Button("Apply", action: apply)
+                        .buttonStyle(.borderedProminent)
+                        .disabled(target == nil || target == model.dpi)
+                }
+                Text("200–6400 DPI in steps of 100")
+                    .font(.caption)
+                    .foregroundStyle(target == nil && !draft.isEmpty ? Color.red : Color.secondary)
+            }
+        }
+        .padding(.vertical, 8)
+        .onChange(of: model.dpi, initial: true) { syncDraft() }
+    }
+
+    private var readout: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text("Current DPI")
+                .font(.system(.subheadline, design: .monospaced, weight: .medium))
+                .foregroundStyle(signal)
+            Text(model.dpi.map(String.init) ?? "—")
+                .font(.system(size: 64, weight: .semibold, design: .monospaced))
+                .monospacedDigit()
+                .foregroundStyle(.white)
+                .contentTransition(.numericText())
+                .accessibilityLabel(model.dpi.map { "\($0) DPI" } ?? String(localized: "Not Read"))
+        }
+        .padding(.horizontal, 22)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(alignment: .trailing) {
+            Canvas { context, size in
+                for x in stride(from: size.width / 2, to: size.width - 12, by: 12) {
+                    let major = Int(x / 12).isMultiple(of: 4)
+                    let height: CGFloat = major ? 32 : 14
+                    let line = Path(CGRect(x: x, y: size.height / 2 - height / 2, width: 1, height: height))
+                    context.fill(line, with: .color(signal.opacity(major ? 0.35 : 0.18)))
+                }
+            }
+            .accessibilityHidden(true)
+        }
+        .background(Color(red: 0.075, green: 0.12, blue: 0.10))
+        .clipShape(.rect(cornerRadius: 11))
+    }
+
+    private func syncDraft() {
+        draft = model.dpi.map(String.init) ?? ""
+    }
+
+    private func apply() {
+        guard let target, target != model.dpi else { return }
+        Task { await model.applyDPI(target) }
     }
 }
 
@@ -471,24 +559,8 @@ private struct PermissionView: View {
 // MARK: - 项目链接
 
 enum Project {
-    static let repository = URL(string: "https://github.com/FlintyLemming/razer-deathadder-essential-driver-macos")!
-}
-
-private struct ProjectFooter: View {
-    var body: some View {
-        HStack(spacing: 6) {
-            Text("Open source — if you find it useful, a Star would be appreciated ⭐")
-                .foregroundStyle(.secondary)
-            Spacer()
-            Link(destination: Project.repository) {
-                Label("GitHub", systemImage: "star")
-            }
-            .help(Project.repository.absoluteString)
-        }
-        .font(.caption)
-        .padding(.horizontal, 20)
-        .padding(.vertical, 8)
-    }
+    static let repository = URL(string: "https://github.com/SCTOSOP/razer-deathadder-essential-driver-macos")!
+    static let upstream = URL(string: "https://github.com/FlintyLemming/razer-deathadder-essential-driver-macos")!
 }
 
 private struct MessageBar: View {

@@ -4,20 +4,20 @@
 
 A macOS configuration tool for the Razer DeathAdder Essential (USB `1532:0098`). It is a single-window SwiftUI app that needs no kernel extension or DriverKit driver: everything is configured through HID feature reports.
 
-Repository: <https://github.com/FlintyLemming/razer-deathadder-essential-driver-macos>. If you find it useful, a ⭐ Star is appreciated.
+This is a fork of [FlintyLemming’s DeathAdder Control](https://github.com/FlintyLemming/razer-deathadder-essential-driver-macos).
 
 ## Features
 
 - Device info: firmware version, serial number, device mode (if the mouse is in Driver mode, one click switches it back to Normal so the on-board mapping takes effect)
-- DPI: 200–6400 in steps of 100, with 5 one-click presets
+- DPI: Performance shows the current value read from the mouse. Click a hardware stage, or enter or drag to select a custom value from 200–6400 in steps of 100 and click Apply.
 - Polling rate: 125 / 250 / 500 / 1000 Hz
 - Button remapping (stored in the mouse's on-board memory): each of the 7 buttons can be set to a mouse button, a keyboard key (with modifiers, recordable), or disabled; factory mapping can be restored with one click
-- Automatic reconnect on replug; the Advanced section has a debug console for sending raw commands
+- Automatic reconnect on replug; Diagnostics has a debug console for sending raw commands
 - Interface follows the system language: Simplified Chinese on Chinese systems (Simplified or Traditional), English everywhere else; you can override it per app under System Settings → General → Language & Region → Applications
 
 ## Installation
 
-Download the latest `.dmg` from [Releases](https://github.com/FlintyLemming/razer-deathadder-essential-driver-macos/releases), open it and drag DeathAdder Control into the Applications folder. Runs on Apple silicon and Intel, macOS 14 or later.
+Requires macOS 14 or later on Apple silicon or Intel. Run the app from Xcode, or follow the build instructions below to package a `.dmg` and drag the app into Applications.
 
 The app is not signed with a Developer ID or notarized, so macOS will say it is "damaged" or "from an unidentified developer". Remove the quarantine attribute in Terminal, then open it:
 
@@ -31,7 +31,7 @@ On first launch, allow DeathAdder Control under System Settings → Privacy & Se
 
 ```
 DeathAdderControl.xcodeproj   Generated from project.yml (XcodeGen)
-project.yml                   Project config: signing team, bundle ID, etc.
+project.yml                   Project config: signing, bundle ID, etc.
 DeathAdderControl/            App: UI, state model, self-test
 scripts/build-dmg.sh          Builds the release .dmg (also used by CI)
 Packages/RazerKit/            Protocol library (local Swift package)
@@ -56,9 +56,9 @@ scripts/build-dmg.sh 1.0
 
 Pushing a `v*` tag (e.g. `git tag v1.0 && git push origin v1.0`) triggers GitHub Actions to build the `.dmg` and publish a Release.
 
-After editing `project.yml`, run `xcodegen` to regenerate the project. Development builds are signed with a Personal Team (`AJ9MHAPR4U`); the bundle ID is `moe.flinty.DeathAdderControl`.
+After editing `project.yml`, run `xcodegen` to regenerate the project. The project uses ad-hoc signing by default. Its bundle ID is `io.github.sctosop.DeathAdderControl`.
 
-On first launch, allow DeathAdder Control under System Settings → Privacy & Security → Input Monitoring, then reopen it. Because the signing identity is fixed, later rebuilds don't need to be re-authorized.
+On first launch, allow DeathAdder Control under System Settings → Privacy & Security → Input Monitoring, then reopen it. macOS may ask for permission again after rebuilding.
 
 ## Hardware verification (macOS, 2026-10-30)
 

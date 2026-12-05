@@ -20,7 +20,7 @@ final class MouseModel {
 
     var connection: Connection = .searching
     var info: DeviceInfo?
-    var dpi = 1600
+    var dpi: Int?
     var stages: DPIStages?
     var pollingRate: PollingRate?
     var buttons: [ButtonSlot] = []
@@ -64,6 +64,8 @@ final class MouseModel {
         mouse?.close()
         mouse = nil
         info = nil
+        dpi = nil
+        stages = nil
         guard let device else {
             connection = .searching
             buttons = []
@@ -96,7 +98,7 @@ final class MouseModel {
             }
         }
         if let info = await attempt({ try $0.info() }) { self.info = info }
-        if let dpi = await attempt({ try $0.dpi() }) { self.dpi = dpi }
+        dpi = await attempt { try $0.dpi() }
         stages = await attempt { try $0.dpiStages() }
         pollingRate = await attempt { try $0.pollingRate() }
         let ids = await attempt { try $0.buttonIDs() } ?? Self.knownButtonIDs
@@ -111,10 +113,21 @@ final class MouseModel {
 
     func applyDPI(_ value: Int) async {
         guard let mouse else { return }
-        await run(String(localized: "DPI set to \(value)")) {
-            self.dpi = try await self.io(mouse) { m in
-                try m.setDPI(value)
-                return try m.dpi()
+        await run(nil) {
+            do {
+                let readBack = try await self.io(mouse) { m in
+                    try m.setDPI(value)
+                    return try m.dpi()
+                }
+                self.dpi = readBack
+                if readBack == value {
+                    self.flash(String(localized: "DPI set to \(readBack)"))
+                } else {
+                    self.flash(String(localized: "Requested \(value) DPI. Mouse returned \(readBack) DPI."), isError: true)
+                }
+            } catch {
+                self.dpi = nil
+                throw error
             }
         }
     }
@@ -122,11 +135,17 @@ final class MouseModel {
     func selectStage(_ stage: Int) async {
         guard let mouse else { return }
         await run(nil) {
-            (self.stages, self.dpi) = try await self.io(mouse) { m in
+            let (stages, readBack) = try await self.io(mouse) { m in
                 try m.setActiveDPIStage(stage)
                 return (try m.dpiStages(), try m.dpi())
             }
-            self.flash(String(localized: "Switched to stage \(stage) (\(self.dpi) DPI)"))
+            self.stages = stages
+            self.dpi = readBack
+            if stages.active == stage {
+                self.flash(String(localized: "Switched to stage \(stage) (\(readBack) DPI)"))
+            } else {
+                self.flash(String(localized: "Requested stage \(stage). Mouse returned stage \(stages.active)."), isError: true)
+            }
         }
     }
 
@@ -216,6 +235,7 @@ final class MouseModel {
     }
 
     private func run(_ success: String?, _ body: () async throws -> Void) async {
+        guard !busy else { return }
         busy = true
         defer { busy = false }
         do {

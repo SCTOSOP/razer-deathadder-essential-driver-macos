@@ -32,6 +32,22 @@
     "200" : {
       "shouldTranslate" : false
     },
+    "200–6400 DPI in steps of 100" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "200–6400 DPI，每档间隔 100"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "200–6400 DPI，每檔間隔 100"
+          }
+        }
+      }
+    },
     "6400" : {
       "shouldTranslate" : false
     },
@@ -233,6 +249,70 @@
         }
       }
     },
+    "Current DPI" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前 DPI"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前 DPI"
+          }
+        }
+      }
+    },
+    "Custom DPI" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义 DPI"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自訂 DPI"
+          }
+        }
+      }
+    },
+    "Device Details" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备详情"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "裝置詳細資料"
+          }
+        }
+      }
+    },
+    "Diagnostics" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "诊断"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "診斷"
+          }
+        }
+      }
+    },
     "DPI" : {
       "shouldTranslate" : false
     },
@@ -411,6 +491,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "读取设备状态失败：%@"
+          }
+        }
+      }
+    },
+    "Firmware %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固件 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "韌體 %@"
           }
         }
       }
@@ -748,6 +844,22 @@
         }
       }
     },
+    "Performance" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "性能"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "效能"
+          }
+        }
+      }
+    },
     "Plug in a Razer DeathAdder Essential (USB 1532:0098) and it will connect automatically." : {
       "localizations" : {
         "en" : {
@@ -949,6 +1061,38 @@
         }
       }
     },
+    "Requested %lld DPI. Mouse returned %lld DPI." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求设置为 %lld DPI，鼠标返回 %lld DPI。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要求設定為 %lld DPI，滑鼠回傳 %lld DPI。"
+          }
+        }
+      }
+    },
+    "Requested stage %lld. Mouse returned stage %lld." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求切换到第 %lld 档，鼠标返回第 %lld 档。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要求切換至第 %lld 檔，滑鼠回傳第 %lld 檔。"
+          }
+        }
+      }
+    },
     "Restore" : {
       "localizations" : {
         "en" : {
@@ -1081,6 +1225,22 @@
         }
       }
     },
+    "Settings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定"
+          }
+        }
+      }
+    },
     "Switch to Normal" : {
       "localizations" : {
         "en" : {
@@ -1165,6 +1325,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "类型"
+          }
+        }
+      }
+    },
+    "Upstream Project" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上游项目"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上游專案"
           }
         }
       }
